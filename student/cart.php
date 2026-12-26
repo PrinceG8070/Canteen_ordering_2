@@ -11,6 +11,10 @@ requireRole(['student', 'teacher']);
 $userId = $_SESSION['user_id'];
 $userRole = $_SESSION['user_role'];
 
+if (empty($_SESSION['checkout_token'])) {
+    $_SESSION['checkout_token'] = bin2hex(random_bytes(16));
+}
+
 // Fetch user data for wallet check
 try {
     $walletTable = ($userRole === 'teacher') ? 'teachers' : 'students';
@@ -128,6 +132,8 @@ try {
                 <form action="checkout_process.php" method="POST" id="checkout-form">
                     <!-- CSRF Token -->
                     <input type="hidden" name="csrf_token" value="<?php echo getCSRFToken(); ?>">
+                    <!-- Checkout Double-Submit Prevention Token -->
+                    <input type="hidden" name="checkout_token" value="<?php echo $_SESSION['checkout_token']; ?>">
 
                     <div class="mb-3">
                         <label for="pickup-time" class="form-label text-secondary small fw-bold">Select Pickup Time Slot</label>
@@ -201,7 +207,17 @@ try {
 document.addEventListener('DOMContentLoaded', function() {
     loadCartDetails();
     
-    // Handle form submit wallet balance check
+    <?php if (!empty($_SESSION['reorder_skipped'])): ?>
+        <?php
+        $skippedText = implode(', ', $_SESSION['reorder_skipped']);
+        unset($_SESSION['reorder_skipped']);
+        ?>
+        setTimeout(() => {
+            showToast('Reorder Notice', 'Unavailable items skipped: <?php echo htmlspecialchars($skippedText, ENT_QUOTES, 'UTF-8'); ?>', 'warning');
+        }, 1200);
+    <?php endif; ?>
+    
+    // Handle form submit wallet balance check and prevent double submissions
     document.getElementById('checkout-form').addEventListener('submit', function(e) {
         const pm = document.querySelector('input[name="payment_method"]:checked').value;
         const totalText = document.getElementById('bill-total').innerText.replace('₹', '');
@@ -211,6 +227,14 @@ document.addEventListener('DOMContentLoaded', function() {
         if (pm === 'wallet' && balance < total) {
             e.preventDefault();
             showToast('Checkout Failed', 'Insufficient wallet balance for this purchase.', 'danger');
+            return;
+        }
+
+        // Disable button immediately to prevent double submissions
+        const placeBtn = document.getElementById('place-order-btn');
+        if (placeBtn) {
+            placeBtn.disabled = true;
+            placeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
         }
     });
 });

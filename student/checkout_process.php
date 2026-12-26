@@ -19,6 +19,13 @@ if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
     die("CSRF Token validation failed.");
 }
 
+// Validate and consume checkout double-submit token
+$checkoutToken = $_POST['checkout_token'] ?? '';
+if (empty($checkoutToken) || !isset($_SESSION['checkout_token']) || $checkoutToken !== $_SESSION['checkout_token']) {
+    die("Error: This order has already been processed. Please check your Order History.");
+}
+unset($_SESSION['checkout_token']);
+
 $userId = $_SESSION['user_id'];
 $userRole = $_SESSION['user_role'];
 
@@ -174,7 +181,9 @@ try {
 
     // Set success notification
     $_SESSION['order_success'] = $orderId;
-    header("Location: track.php?id=" . $orderId);
+    
+    $rolePath = ($userRole === 'teacher') ? 'teacher' : 'student';
+    header("Location: ../" . $rolePath . "/success.php?id=" . $orderId);
     exit();
 
 } catch (PDOException $e) {

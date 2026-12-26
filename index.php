@@ -59,8 +59,8 @@ $categoryDescriptions = [
         <div class="container d-flex align-items-center justify-content-between">
 
             <!-- Left: Logo + Name + Tagline -->
-            <a href="index.php" class="yg-brand text-decoration-none d-flex align-items-center gap-3">
-                <img src="assets/images/logo.png" alt="YummyGo Logo" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;border-radius:50%;">
+            <a href="index.php" class="yg-brand text-decoration-none d-flex align-items-center gap-2 gap-sm-3">
+                <img src="assets/images/logo.png" alt="YummyGo Logo" class="yg-logo">
                 <div class="d-flex flex-column lh-1">
                     <span class="yg-brand-name">YummyGo</span>
                     <span class="yg-brand-tagline d-none d-sm-block">Your Favorite Snack Stop</span>
@@ -68,7 +68,7 @@ $categoryDescriptions = [
             </a>
 
             <!-- Right: Theme toggle + CTA -->
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
                 <!-- Cart icon (only visible for student/teacher if logged in) -->
                 <?php if (isLoggedIn() && $_SESSION['user_role'] !== 'admin'): ?>
                     <?php
@@ -97,7 +97,7 @@ $categoryDescriptions = [
                 }
                 ?>
                 <a href="<?php echo $ctaUrl; ?>" class="btn-order-now-header d-flex align-items-center justify-content-center gap-2">
-                    <i class="bi bi-bag-plus-fill"></i> <?php echo $ctaLabel; ?>
+                    <i class="bi bi-bag-plus-fill"></i> <span class="d-none d-md-inline"><?php echo $ctaLabel; ?></span>
                 </a>
 
                 <!-- Theme Toggle Button -->

@@ -67,40 +67,74 @@ function updateThemeToggleIcon(theme) {
  * @param {string} message 
  * @param {string} type 'success' | 'danger' | 'warning' | 'info'
  */
+let notificationTimeout = null;
+let activeToastBootstrapInstance = null;
+
 function showToast(title, message, type = 'info') {
-    let container = document.getElementById('toast-container');
+    // 1. Find or create the persistent notification container
+    let container = document.getElementById('notification-container');
     if (!container) {
         container = document.createElement('div');
-        container.id = 'toast-container';
-        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-        container.style.zIndex = '9999';
+        container.id = 'notification-container';
+        container.className = 'toast-container'; // Keeps standard layout class
         document.body.appendChild(container);
     }
 
-    const toastId = 'toast-' + Date.now();
-    const bgClass = type === 'success' ? 'bg-success text-white' : 
-                    type === 'danger' ? 'bg-danger text-white' :
-                    type === 'warning' ? 'bg-warning text-dark' : 'bg-info text-white';
+    // 2. Cancel the previous notification timeout
+    if (notificationTimeout) {
+        clearTimeout(notificationTimeout);
+        notificationTimeout = null;
+    }
 
-    const toastHTML = `
-        <div id="${toastId}" class="toast align-items-center ${bgClass} border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body">
-                    <strong>${title}</strong>: ${message}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    // 3. Find and remove the existing active notification element immediately
+    const existing = document.getElementById('active-notification');
+    if (existing) {
+        if (activeToastBootstrapInstance) {
+            activeToastBootstrapInstance.dispose();
+            activeToastBootstrapInstance = null;
+        }
+        existing.remove();
+    }
+
+    // 4. Create ONE notification element
+    const toastEl = document.createElement('div');
+    toastEl.id = 'active-notification';
+    toastEl.className = `toast toast-custom toast-${type} align-items-center border-0 show`;
+    toastEl.setAttribute('role', 'alert');
+    toastEl.setAttribute('aria-live', 'assertive');
+    toastEl.setAttribute('aria-atomic', 'true');
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const closeBtnClass = isDark ? 'btn-close-white' : '';
+
+    // 5. Populate text and structure
+    toastEl.innerHTML = `
+        <div class="d-flex align-items-center">
+            <div class="toast-body flex-grow-1">
+                <strong>${title}</strong>: ${message}
             </div>
+            <button type="button" class="btn-close ${closeBtnClass} me-3" data-bs-dismiss="toast" aria-label="Close" style="min-width:auto; min-height:auto;"></button>
         </div>
     `;
 
-    container.insertAdjacentHTML('beforeend', toastHTML);
-    const toastEl = document.getElementById(toastId);
-    const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
-    toast.show();
+    container.appendChild(toastEl);
 
-    toastEl.addEventListener('hidden.bs.toast', function() {
-        toastEl.remove();
-    });
+    // 6. Instantiate with autohide: false to let JS maintain the strict timer
+    activeToastBootstrapInstance = new bootstrap.Toast(toastEl, { autohide: false });
+    activeToastBootstrapInstance.show();
+
+    // 7. Auto hide and remove after 3 seconds
+    notificationTimeout = setTimeout(() => {
+        if (activeToastBootstrapInstance) {
+            activeToastBootstrapInstance.hide();
+        }
+        // Let Bootstrap fade animation complete before removing element
+        setTimeout(() => {
+            if (toastEl.parentNode) {
+                toastEl.remove();
+            }
+        }, 150);
+    }, 3000);
 }
 
 /**

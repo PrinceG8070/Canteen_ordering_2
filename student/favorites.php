@@ -108,7 +108,8 @@ try {
     $stmt->execute([$userId]);
     $favorites = $stmt->fetchAll();
 } catch (PDOException $e) {
-    die("DB error: " . $e->getMessage());
+    error_log("Favorites DB Error: " . $e->getMessage());
+    die("An error occurred while loading your favorites. Please try again.");
 }
 ?>
 
@@ -147,13 +148,19 @@ try {
 <script src="<?php echo BASE_URL; ?>assets/js/cart.js"></script>
 <script>
 window.cartState = <?php echo json_encode($_SESSION['cart'] ?? new stdClass()); ?>;
+
+// Helper to get CSRF token for this page
+function getCsrfTokenFromPage() {
+    return '<?php echo getCSRFToken(); ?>';
+}
 </script>
 <script>
 function removeFavorite(btn, itemId) {
     const formData = new FormData();
     formData.append('toggle_favorite', '1');
     formData.append('menu_item_id', itemId);
-    
+    formData.append('csrf_token', getCsrfTokenFromPage());
+
     fetch('browse.php', {
         method: 'POST',
         body: formData,
@@ -174,7 +181,7 @@ function removeFavorite(btn, itemId) {
                     card.remove();
                     // If no favorites left, reload page to show empty state
                     const grid = document.getElementById('favorites-grid');
-                    if (grid && grid.querySelectorAll('.col-md-4').length === 0) {
+                    if (grid && grid.querySelectorAll('.food-card').length === 0) {
                         window.location.reload();
                     }
                 }, 300);

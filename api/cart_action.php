@@ -16,6 +16,13 @@ if (!isLoggedIn() || !hasRole(['student', 'teacher'])) {
     exit();
 }
 
+// Validate CSRF token
+if (empty($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'CSRF token validation failed.']);
+    exit();
+}
+
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
 if (empty($action)) {
@@ -26,6 +33,51 @@ if (empty($action)) {
 // Ensure cart array exists in session
 if (!isset($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
+}
+
+/**
+ * Calculates the current total price of the cart including discount and GST.
+ * @param PDO $pdo
+ * @return float
+ */
+function getCartTotal($pdo) {
+    $subtotal = 0.00;
+    if (!empty($_SESSION['cart'])) {
+        $placeholders = implode(',', array_fill(0, count($_SESSION['cart']), '?'));
+        $stmt = $pdo->prepare("SELECT id, price FROM menu_items WHERE id IN ($placeholders)");
+        $stmt->execute(array_keys($_SESSION['cart']));
+        $dbItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $prices = [];
+        foreach ($dbItems as $item) {
+            $prices[$item['id']] = (float)$item['price'];
+        }
+        
+        foreach ($_SESSION['cart'] as $itemId => $qty) {
+            if (isset($prices[$itemId])) {
+                $subtotal += $prices[$itemId] * $qty;
+            }
+        }
+    }
+    
+    // Coupon Code Handling
+    $discount = 0.00;
+    $couponCode = $_SESSION['coupon_code'] ?? '';
+    if ($couponCode) {
+        $stmt = $pdo->prepare("SELECT discount_percent FROM coupons WHERE code = ? AND expiry_date >= CURDATE() AND is_active = 1");
+        $stmt->execute([$couponCode]);
+        $cData = $stmt->fetch();
+        if ($cData) {
+            $discountPct = (int)$cData['discount_percent'];
+            $discount = ($subtotal * $discountPct) / 100;
+        } else {
+            unset($_SESSION['coupon_code']);
+        }
+    }
+    
+    $taxable = $subtotal - $discount;
+    $gst = ($taxable * 5) / 100;
+    return (float)($taxable + $gst);
 }
 
 try {
@@ -67,6 +119,7 @@ try {
                 'success' => true, 
                 'message' => "Added {$item['name']} to cart.", 
                 'cart_count' => $totalItems,
+                'total' => getCartTotal($pdo),
                 'cart' => $_SESSION['cart']
             ]);
             break;
@@ -105,6 +158,7 @@ try {
                 'success' => true, 
                 'message' => $msg, 
                 'cart_count' => $totalItems,
+                'total' => getCartTotal($pdo),
                 'cart' => $_SESSION['cart']
             ]);
             break;
@@ -119,6 +173,7 @@ try {
                 'success' => true, 
                 'message' => 'Item removed from cart.', 
                 'cart_count' => $totalItems,
+                'total' => getCartTotal($pdo),
                 'cart' => $_SESSION['cart']
             ]);
             break;
@@ -129,6 +184,7 @@ try {
                 'success' => true, 
                 'message' => 'Cart cleared.', 
                 'cart_count' => 0,
+                'total' => 0.00,
                 'cart' => []
             ]);
             break;
@@ -238,5 +294,6 @@ try {
             break;
     }
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
+    error_log("Cart API Error: " . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'An error occurred while processing your request.']);
 }

@@ -250,9 +250,8 @@ try {
                     <h5 class="text-primary mb-0 fw-bold" style="font-family: var(--font-heading);"><i class="bi bi-clock me-2"></i>Active Kitchen Queue (Teacher Priority Applied)</h5>
                     <span class="yg-badge yg-badge-bestseller px-3 py-2 fw-bold" style="font-size: 12px; border-radius: 20px;"><?php echo count($activeQueue); ?> Active Orders</span>
                 </div>
-                
-                <div class="table-responsive">
-                    <table class="table align-middle" style="font-family: var(--font-body);">
+                                <div class="table-responsive">
+                    <table class="table align-middle responsive-card-table" style="font-family: var(--font-body);">
                         <thead>
                             <tr style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary);">
                                 <th>Token</th>
@@ -276,26 +275,26 @@ try {
                             <?php else: ?>
                                 <?php foreach ($activeQueue as $ord): ?>
                                     <tr style="border-color: var(--border-glass) !important;">
-                                        <td><strong><?php echo sanitize($ord['token_number']); ?></strong></td>
-                                        <td><?php echo sanitize($ord['username']); ?></td>
-                                        <td>
+                                        <td data-label="Token"><strong><?php echo sanitize($ord['token_number']); ?></strong></td>
+                                        <td data-label="Customer"><?php echo sanitize($ord['username']); ?></td>
+                                        <td data-label="Role">
                                             <span class="badge <?php echo $ord['role'] === 'teacher' ? 'bg-danger' : 'bg-secondary'; ?>" style="border-radius: 6px;">
                                                 <?php echo ucfirst($ord['role']); ?>
                                             </span>
                                         </td>
-                                        <td><?php echo date('h:i A', strtotime($ord['pickup_time'])); ?></td>
-                                        <td>
+                                        <td data-label="Pickup Slot"><?php echo date('h:i A', strtotime($ord['pickup_time'])); ?></td>
+                                        <td data-label="Status">
                                             <span class="status-badge status-<?php echo $ord['status']; ?>">
                                                 <?php echo ucfirst($ord['status']); ?>
                                             </span>
                                         </td>
-                                        <td class="fw-bold">₹<?php echo number_format($ord['total_price'], 2); ?></td>
-                                        <td>
+                                        <td data-label="Total Price" class="fw-bold">₹<?php echo number_format($ord['total_price'], 2); ?></td>
+                                        <td data-label="Payment">
                                             <span class="badge <?php echo $ord['payment_status'] === 'completed' ? 'bg-success' : 'bg-warning text-dark'; ?>" style="border-radius: 6px;">
                                                 <?php echo ucfirst($ord['payment_status']); ?> (<?php echo strtoupper($ord['payment_method']); ?>)
                                             </span>
                                         </td>
-                                        <td class="text-end">
+                                        <td data-label="Actions" class="text-end">
                                             <div class="d-flex justify-content-end gap-2 align-items-center flex-wrap">
                                                 <?php if ($ord['status'] === 'placed'): ?>
                                                     <a href="dashboard.php?action=accepted&order_id=<?php echo $ord['id']; ?>" class="yg-btn yg-btn-primary btn-sm py-1 px-3" style="font-size: 12px; border-radius: 8px;">Accept</a>

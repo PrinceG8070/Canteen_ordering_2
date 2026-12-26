@@ -201,7 +201,7 @@ try {
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table align-middle">
+                        <table class="table align-middle responsive-card-table">
                             <thead>
                                 <tr>
                                     <th>Token</th>
@@ -214,15 +214,15 @@ try {
                             <tbody>
                                 <?php foreach ($pastOrders as $ord): ?>
                                     <tr>
-                                        <td><strong><?php echo $ord['token_number']; ?></strong></td>
-                                        <td><?php echo date('M d, Y h:i A', strtotime($ord['created_at'])); ?></td>
-                                        <td>₹<?php echo number_format($ord['total_price'], 2); ?></td>
-                                        <td>
+                                        <td data-label="Token"><strong><?php echo $ord['token_number']; ?></strong></td>
+                                        <td data-label="Date"><?php echo date('M d, Y h:i A', strtotime($ord['created_at'])); ?></td>
+                                        <td data-label="Total Paid">₹<?php echo number_format($ord['total_price'], 2); ?></td>
+                                        <td data-label="Status">
                                             <span class="status-badge status-<?php echo $ord['status']; ?>">
                                                 <?php echo ucfirst($ord['status']); ?>
                                             </span>
                                         </td>
-                                        <td class="text-end">
+                                        <td data-label="Reorder" class="text-end">
                                             <a href="../auth/reorder.php?order_id=<?php echo $ord['id']; ?>" class="btn btn-sm btn-primary py-1"><i class="bi bi-arrow-repeat me-1"></i>Reorder</a>
                                         </td>
                                     </tr>

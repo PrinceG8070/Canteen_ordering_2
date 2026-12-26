@@ -84,20 +84,19 @@ if (isset($_GET['err'])) {
         }
     </style>
 </head>
-<body class="d-flex align-items-center justify-content-center py-5">
-
-    <!-- Top floating bar for theme toggle -->
-    <div class="position-absolute top-0 end-0 p-3">
-        <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
-            <i class="bi bi-moon-stars"></i>
-        </button>
-    </div>
+<body class="d-flex align-items-center justify-content-center min-vh-100 py-5">
 
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-6 col-lg-5">
                 <!-- Outer Glassmorphism Card -->
-                <div class="card-glass p-5">
+                <div class="card-glass p-5 position-relative">
+                    <!-- Theme Toggle Button inside the card -->
+                    <div class="position-absolute top-0 end-0 p-3">
+                        <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                            <i class="bi bi-moon-stars"></i>
+                        </button>
+                    </div>
                     <div class="text-center mb-4">
                         <div class="mb-3 d-inline-block float-animation">
                             <img src="assets/images/logo.png" alt="YummyGo Logo" style="width: 80px; height: 80px; object-fit: contain; border-radius: 50%;">

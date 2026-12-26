@@ -78,5 +78,6 @@ try {
     ]);
 
 } catch (PDOException $e) {
-    echo json_encode(['success' => false, 'message' => 'Database error: ' . $e->getMessage()]);
+    error_log("Order Status API Error: " . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'Unable to fetch order status.']);
 }

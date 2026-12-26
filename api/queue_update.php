@@ -45,5 +45,6 @@ try {
     ]);
 
 } catch (PDOException $e) {
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    error_log("Queue Update API Error: " . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'Unable to fetch queue information.']);
 }

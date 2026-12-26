@@ -140,6 +140,36 @@ try {
             50% { transform: scale(1.03); box-shadow: 0 0 35px rgba(16,185,129,0.4); }
             100% { transform: scale(1); box-shadow: 0 0 20px rgba(16,185,129,0.2); }
         }
+        @media (max-width: 992px) {
+            body {
+                overflow-y: auto !important;
+                height: auto !important;
+            }
+            .header-bar {
+                flex-direction: column !important;
+                gap: 1.5rem !important;
+                padding: 1rem !important;
+                text-align: center !important;
+            }
+            .header-bar .d-flex {
+                flex-direction: column !important;
+            }
+            .main-board {
+                flex-direction: column !important;
+                padding: 1rem !important;
+                gap: 1.5rem !important;
+            }
+            .board-col {
+                padding: 1.5rem !important;
+            }
+            .serving-grid, .preparing-grid {
+                grid-template-columns: 1fr !important;
+                gap: 1rem !important;
+            }
+            .next-list {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
     </style>
 </head>
 <body>

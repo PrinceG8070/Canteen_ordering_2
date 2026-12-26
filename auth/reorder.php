@@ -28,8 +28,13 @@ try {
         die("Unauthorized access or order not found.");
     }
 
-    // 2. Fetch order items
-    $stmtItems = $pdo->prepare("SELECT menu_item_id, quantity FROM order_items WHERE order_id = ?");
+    // 2. Fetch order items joined with menu_items
+    $stmtItems = $pdo->prepare("
+        SELECT oi.menu_item_id, oi.quantity, m.name 
+        FROM order_items oi
+        JOIN menu_items m ON oi.menu_item_id = m.id
+        WHERE oi.order_id = ?
+    ");
     $stmtItems->execute([$orderId]);
     $items = $stmtItems->fetchAll();
 
@@ -42,23 +47,34 @@ try {
         $_SESSION['cart'] = [];
     }
 
-    // 3. Add to cart (add quantity or set)
+    $skippedItems = [];
+
+    // 3. Add to cart checking availability and current stock limits
     foreach ($items as $item) {
         $itemId = $item['menu_item_id'];
         $qty = $item['quantity'];
+        $itemName = $item['name'];
         
-        // Fetch current stock to make sure we don't exceed it
         $stmtStock = $pdo->prepare("SELECT remaining_quantity, is_available FROM menu_items WHERE id = ?");
         $stmtStock->execute([$itemId]);
         $food = $stmtStock->fetch();
         
-        if ($food && $food['is_available']) {
-            // Cap at available quantity if stock is lower than reorder quantity
-            $finalQty = min($qty, $food['remaining_quantity']);
+        if ($food && $food['is_available'] && (int)$food['remaining_quantity'] > 0) {
+            $finalQty = min($qty, (int)$food['remaining_quantity']);
             if ($finalQty > 0) {
-                $_SESSION['cart'][$itemId] = $finalQty;
+                // Add to cart (accumulate if already in cart)
+                $_SESSION['cart'][$itemId] = ($_SESSION['cart'][$itemId] ?? 0) + $finalQty;
             }
+            if ($finalQty < $qty) {
+                $skippedItems[] = "$itemName (Adjusted to $finalQty)";
+            }
+        } else {
+            $skippedItems[] = $itemName;
         }
+    }
+
+    if (!empty($skippedItems)) {
+        $_SESSION['reorder_skipped'] = $skippedItems;
     }
 
     // Redirect to cart

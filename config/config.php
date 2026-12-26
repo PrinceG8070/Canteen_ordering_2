@@ -63,7 +63,9 @@ define('DEFAULT_KITCHEN_CAPACITY', 20);
 define('DEFAULT_MAX_QUEUE_SIZE', 50);
 define('DEFAULT_TEACHER_PRIORITY_PCT', 70); // 70% priority ratio
 
-// Helper for error reporting during development
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+// Error reporting: log errors instead of displaying to users
+ini_set('display_errors', 0);
+ini_set('display_startup_errors', 0);
 error_reporting(E_ALL);
+ini_set('log_errors', 1);
+ini_set('error_log', __DIR__ . '/../logs/php_errors.log');

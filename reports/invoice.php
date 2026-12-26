@@ -24,12 +24,13 @@ try {
     $stmt = $pdo->prepare("
         SELECT o.*, u.role,
                u.name AS full_name, 
-               COALESCE(t.college_id, s.college_id) AS username,
+               COALESCE(t.college_id, s.college_id) AS college_id,
+               COALESCE(t.department, s.department) AS department,
                u.email AS email
         FROM orders o 
         JOIN users u ON o.user_id = u.user_id 
-        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
-        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+        LEFT JOIN teachers t ON o.user_id = t.user_id AND u.role = 'TEACHER'
+        LEFT JOIN students s ON o.user_id = s.user_id AND u.role = 'STUDENT'
         WHERE o.id = ?
     ");
     $stmt->execute([$orderId]);
@@ -54,7 +55,24 @@ try {
     $stmtItems->execute([$orderId]);
     $items = $stmtItems->fetchAll();
 
-    // 3. Compile HTML Template for DomPDF
+    // 3. Mathematical Subtotal, Discount & Tax calculations
+    $subtotal = 0.00;
+    foreach ($items as $item) {
+        $subtotal += $item['price'] * $item['quantity'];
+    }
+    
+    $total = (float)$order['total_price'];
+    $discount = $subtotal - ($total / 1.05);
+    if ($discount < 0.01) {
+        $discount = 0.00;
+    }
+    $taxable = $subtotal - $discount;
+    $gst = $taxable * 0.05;
+
+    // Format Order ID: YG + Ymd + 4-digit padded order ID
+    $formattedOrderId = 'YG' . date('Ymd', strtotime($order['created_at'])) . str_pad($order['id'], 4, '0', STR_PAD_LEFT);
+
+    // 4. Compile HTML Template for DomPDF
     $html = '
     <!DOCTYPE html>
     <html lang="en">
@@ -63,21 +81,23 @@ try {
         <title>Invoice - ' . $order['token_number'] . '</title>
         <style>
             body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #333; line-height: 1.4; }
-            .invoice-box { max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; box-shadow: 0 0 10px rgba(0, 0, 0, .15); font-size: 14px; }
-            .header { width: 100%; border-bottom: 2px solid #4f46e5; padding-bottom: 20px; margin-bottom: 20px; }
-            .header td { vertical-align: top; }
-            .canteen-title { font-size: 24px; font-weight: bold; color: #4f46e5; }
-            .token-block { font-size: 28px; font-weight: bold; color: #10b981; }
-            .details-table { width: 100%; margin-bottom: 30px; }
-            .details-table td { padding: 5px 0; }
-            .items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-            .items-table th { background-color: #f3f4f6; color: #374151; font-weight: bold; text-align: left; padding: 10px; border: 1px solid #e5e7eb; }
+            .invoice-box { max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; font-size: 14px; }
+            .header { width: 100%; border-bottom: 2px solid #ff5722; padding-bottom: 15px; margin-bottom: 20px; }
+            .header td { vertical-align: middle; }
+            .canteen-title { font-size: 24px; font-weight: bold; color: #ff5722; }
+            .canteen-sub { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; }
+            .token-block { font-size: 26px; font-weight: bold; color: #10b981; }
+            .details-table { width: 100%; margin-bottom: 25px; }
+            .details-table td { padding: 4px 0; vertical-align: top; }
+            .items-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+            .items-table th { background-color: #f3f4f6; color: #374151; font-weight: bold; text-align: left; padding: 10px; border: 1px solid #e5e7eb; font-size: 12px; }
             .items-table td { padding: 10px; border: 1px solid #e5e7eb; }
-            .totals-block { width: 100%; text-align: right; }
-            .totals-block td { padding: 5px; }
+            .totals-block { width: 100%; text-align: right; margin-top: 10px; }
+            .totals-block td { padding: 4px; }
             .fw-bold { font-weight: bold; }
             .text-right { text-align: right; }
-            .footer-msg { text-align: center; font-size: 12px; color: #6b7280; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 20px; }
+            .text-center { text-align: center; }
+            .footer-msg { text-align: center; font-size: 11px; color: #6b7280; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 15px; }
         </style>
     </head>
     <body>
@@ -86,12 +106,12 @@ try {
             <table class="header">
                 <tr>
                     <td>
-                        <span class="canteen-title">COLLEGE CANTEEN RECEIPT</span><br>
-                        <span>Canteen order tracking & digital invoices</span>
+                        <span class="canteen-title">YummyGo</span><br>
+                        <span class="canteen-sub">YOUR FAVORITE SNACK STOP</span>
                     </td>
                     <td class="text-right">
                         <span class="token-block">TOKEN: ' . $order['token_number'] . '</span><br>
-                        <span>Pickup Slot: ' . date('h:i A', strtotime($order['pickup_time'])) . '</span>
+                        <span style="font-size: 12px; font-weight: bold; color: #374151;">Slot: ' . date('h:i A', strtotime($order['pickup_time'])) . '</span>
                     </td>
                 </tr>
             </table>
@@ -100,16 +120,16 @@ try {
             <table class="details-table">
                 <tr>
                     <td width="50%">
-                        <strong style="color: #4f46e5;">Customer Details:</strong><br>
-                        <span>Username: ' . htmlspecialchars($order['username']) . '</span><br>
-                        <span>Email: ' . htmlspecialchars($order['email']) . '</span><br>
-                        <span style="text-transform: capitalize;">Role: ' . $order['role'] . '</span>
+                        <strong style="color: #ff5722;">Customer Information:</strong><br>
+                        <span>Name: ' . htmlspecialchars($order['full_name']) . '</span><br>
+                        <span>College ID: ' . htmlspecialchars($order['college_id']) . '</span><br>
+                        <span style="text-transform: capitalize;">Role / Dept: ' . strtolower($order['role']) . ' (' . htmlspecialchars($order['department'] ?? 'General') . ')</span>
                     </td>
                     <td width="50%" class="text-right">
-                        <strong>Invoice Details:</strong><br>
-                        <span>Receipt ID: #' . $order['id'] . '</span><br>
+                        <strong style="color: #ff5722;">Invoice Details:</strong><br>
+                        <span>Order ID: ' . $formattedOrderId . '</span><br>
                         <span>Order Date: ' . date('M d, Y h:i A', strtotime($order['created_at'])) . '</span><br>
-                        <span>Payment Status: ' . ucfirst($order['payment_status']) . ' (' . strtoupper($order['payment_method']) . ')</span>
+                        <span>Payment: ' . strtoupper($order['payment_method']) . ' (' . ucfirst($order['payment_status']) . ')</span>
                     </td>
                 </tr>
             </table>
@@ -120,27 +140,23 @@ try {
                     <tr>
                         <th>Food Item</th>
                         <th width="15%" class="text-right">Price</th>
-                        <th width="10%" class="text-right">Qty</th>
+                        <th width="10%" class="text-center">Qty</th>
                         <th width="20%" class="text-right">Total</th>
                     </tr>
                 </thead>
                 <tbody>';
                 
-                $subtotal = 0.00;
                 foreach ($items as $item) {
                     $itemTotal = $item['price'] * $item['quantity'];
-                    $subtotal += $itemTotal;
                     $html .= '
                     <tr>
                         <td>' . htmlspecialchars($item['name']) . '</td>
                         <td class="text-right">₹' . number_format($item['price'], 2) . '</td>
-                        <td class="text-right">' . $item['quantity'] . '</td>
+                        <td class="text-center">' . $item['quantity'] . '</td>
                         <td class="text-right">₹' . number_format($itemTotal, 2) . '</td>
                     </tr>';
                 }
 
-                $discount = $subtotal - $order['total_price'];
-                
                 $html .= '
                 </tbody>
             </table>
@@ -155,29 +171,33 @@ try {
                 if ($discount > 0.01) {
                     $html .= '
                     <tr style="color: #ef4444;">
-                        <td>Coupon Discount:</td>
+                        <td>Discount:</td>
                         <td>-₹' . number_format($discount, 2) . '</td>
                     </tr>';
                 }
 
                 $html .= '
-                <tr class="fw-bold" style="font-size: 16px; color: #4f46e5;">
+                <tr>
+                    <td>GST (5%):</td>
+                    <td>₹' . number_format($gst, 2) . '</td>
+                </tr>
+                <tr class="fw-bold" style="font-size: 16px; color: #ff5722;">
                     <td>Total Paid:</td>
-                    <td>₹' . number_format($order['total_price'], 2) . '</td>
+                    <td>₹' . number_format($total, 2) . '</td>
                 </tr>
             </table>
 
             <div style="clear: both;"></div>
 
             <div class="footer-msg">
-                <p>Thank you for ordering with the College Canteen. Please enjoy your meal!</p>
-                <p>Digital Token validation security signature is printed on server database records.</p>
+                <p>Thank you for ordering with YummyGo. Please enjoy your meal!</p>
+                <p>Digital Token validation security signature is verified on server database records.</p>
             </div>
         </div>
     </body>
     </html>';
 
-    // 4. Initialize DomPDF and render PDF
+    // 5. Initialize DomPDF and render PDF
     $options = new Options();
     $options->set('isHtml5ParserEnabled', true);
     $dompdf = new Dompdf($options);
@@ -185,7 +205,7 @@ try {
     $dompdf->setPaper('A4', 'portrait');
     $dompdf->render();
 
-    // Stream PDF directly to browser (Attachment => false shows PDF preview in browser)
+    // Stream PDF directly to browser
     $dompdf->stream("invoice_" . $order['token_number'] . ".pdf", ["Attachment" => false]);
     exit();
 

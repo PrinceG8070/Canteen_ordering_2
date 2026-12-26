@@ -142,7 +142,9 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   `quantity` INT NOT NULL,
   `price` DECIMAL(10, 2) NOT NULL,
   FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE,
-  FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items`(`id`) ON DELETE RESTRICT
+  FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items`(`id`) ON DELETE RESTRICT,
+  INDEX(`order_id`),
+  INDEX(`menu_item_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 -- 9. Coupons Table
 CREATE TABLE IF NOT EXISTS `coupons` (

@@ -40,7 +40,7 @@
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <!-- Core Helper JS -->
-    <script src="<?php echo BASE_URL; ?>assets/js/app.js?v=1.4"></script>
+    <script src="<?php echo BASE_URL; ?>assets/js/app.js?v=1.5"></script>
 </body>
 </html>
 

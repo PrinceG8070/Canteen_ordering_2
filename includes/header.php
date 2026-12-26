@@ -36,8 +36,8 @@ $pageTitle = isset($pageTitle) ? $pageTitle . " - College Canteen" : "College Ca
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Core Custom Styles -->
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=1.4">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/dark-mode.css?v=1.4">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/style.css?v=1.8">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/dark-mode.css?v=1.8">
     <!-- Chart.js (Loaded dynamically from CDN when requested) -->
     <?php if (isset($loadCharts) && $loadCharts): ?>
         <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>

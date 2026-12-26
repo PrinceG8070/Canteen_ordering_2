@@ -17,7 +17,15 @@ use chillerlan\QRCode\QRCode;
 
 $orderId = (int)($_GET['id'] ?? 0);
 if ($orderId <= 0) {
-    echo "<div class='container text-center py-5'><h4>Invalid Order ID.</h4><a href='dashboard.php'>Back to Dashboard</a></div>";
+    echo "
+    <div class='container py-5 d-flex justify-content-center'>
+        <div class='card-glass p-5 text-center' style='max-width: 480px; width: 100%;'>
+            <i class='bi bi-exclamation-triangle text-warning' style='font-size: 3rem;'></i>
+            <h3 class='fw-bold text-primary mt-3 mb-2'>Invalid Order ID</h3>
+            <p class='text-secondary small mb-4'>The tracking link is broken or the requested order ID is invalid. Please check your order history.</p>
+            <a href='dashboard.php' class='btn btn-primary w-100' style='border-radius: 12px;'>Back to Dashboard</a>
+        </div>
+    </div>";
     return;
 }
 
@@ -28,17 +36,25 @@ try {
                u.email AS email, 
                COALESCE(s.college_id, t.college_id) AS username,
                u.name AS full_name
-        FROM orders o 
-        JOIN users u ON o.user_id = u.user_id 
-        LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
-        LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
-        WHERE o.id = ?
+         FROM orders o 
+         JOIN users u ON o.user_id = u.user_id 
+         LEFT JOIN students s ON u.user_id = s.user_id AND u.role = 'STUDENT'
+         LEFT JOIN teachers t ON u.user_id = t.user_id AND u.role = 'TEACHER'
+         WHERE o.id = ?
     ");
     $stmt->execute([$orderId]);
     $order = $stmt->fetch();
 
     if (!$order) {
-        echo "<div class='container text-center py-5'><h4>Order not found.</h4><a href='dashboard.php'>Back to Dashboard</a></div>";
+        echo "
+        <div class='container py-5 d-flex justify-content-center'>
+            <div class='card-glass p-5 text-center' style='max-width: 480px; width: 100%;'>
+                <i class='bi bi-question-circle text-danger' style='font-size: 3rem;'></i>
+                <h3 class='fw-bold text-primary mt-3 mb-2'>Order Not Found</h3>
+                <p class='text-secondary small mb-4'>We couldn't find any order matching this ID. It may have been deleted or archived.</p>
+                <a href='dashboard.php' class='btn btn-primary w-100' style='border-radius: 12px;'>Back to Dashboard</a>
+            </div>
+        </div>";
         return;
     }
 
@@ -89,11 +105,11 @@ try {
     // Sum prep_time of active orders ahead in the priority queue
     // Priority order: pickup_time ASC, user_priority ASC, created_at ASC
     $stmtWait = $pdo->prepare("
-        SELECT SUM(m.prep_time * oi.quantity) AS wait_time 
+        SELECT SUM(m.prep_time * oi.quantity) AS wait_time
         FROM orders o
         JOIN order_items oi ON oi.order_id = o.id
         JOIN menu_items m ON oi.menu_item_id = m.id
-        JOIN users u ON o.user_id = u.id
+        JOIN users u ON o.user_id = u.user_id
         WHERE o.status IN ('placed', 'accepted', 'preparing')
           AND (
               o.pickup_time < :pickup_time
